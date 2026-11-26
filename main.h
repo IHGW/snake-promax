@@ -8,26 +8,31 @@
 #define boundary(x,y) ((x)<10||(x)>590||(y)<10||(y)>590)
 
 /* ===== 全局变量：整个程序共享 ===== */
-//玩家1 
-extern int ballX,ballY;  
-extern int length;				
-extern int snakeX[600],snakeY[600];
-extern int dx,dy;        
-extern int score;  
-extern int highscore; 
-extern int life; 
-extern int score_m;
-extern int flash;
-//玩家2 
-extern int length_t;				
-extern int snakeX_t[600],snakeY_t[600];
-extern int dx_t, dy_t;     
-extern int score_t;              
-extern int highscore_t;  
-extern int life_t;  
-extern int score_t_m;
-extern int flash_t;        
-//公共变量	          
+//通用蛇模板 
+typedef struct snake
+{
+	int length;						/* 贪吃蛇身体的长度 */					
+	int snakeX[600],snakeY[600];	/* 贪吃蛇身体的最大长度/位置 */
+	int step[2];					/* 玩家1贪吃蛇每次移动的步长（速度） */
+	int score[2]; 					/* 得分 3次增加生命 */
+	int highscore;					/* 最高得分 */
+	int life;						/* 生命 */
+	int flash;						/* 扣血闪光 */
+	int time[2];					/* 神秘物品加速/减速 */
+}snake;  
+typedef enum status
+{
+	st_begin,					/* 游戏开始 */
+	st_over,           			/* 游戏结束 */
+	st_playing,					/* 游戏进行 */
+	st_pause,					/* 暂停 */
+	st_select,					/* 选择难度(666系统还不给我用select) */
+	st_pattern,					/* 选择模式*/
+	st_prop,					/* 选择道具*/
+}status; 
+//公共变量	 
+extern status state;
+extern snake p1,p2,ai;         
 extern int foodX,foodY;		    
 extern int tamp;
 extern int tamp_j;					
@@ -35,10 +40,10 @@ extern int tick;
 extern int speed_x;
 extern int speed; 
 extern int speed_j;
-extern int select_j;
 extern int select_i;
-extern int spe;
+extern int pattern_i;
 extern int vox;
+extern int spe;
 //道具 
 extern int prop_i[10];
 extern int wallX[20],wallY[20];
@@ -51,27 +56,7 @@ extern int doorY[20][2];
 extern int mysX[10][4],mysY[10][4];	
 extern int mys;					
 extern int mys_m;				
-extern int ai_time;
-extern int ai_time_f;
-extern int player2_time;
-extern int player2_time_f;
-extern int player1_time;
-extern int player1_time_f;
-extern int mys_j;			
-//AI 
-extern int ai_length;			
-extern int ai_X[600],ai_Y[600];	
-extern int ai_dx, ai_dy;    
-extern int ai_score;               
-extern int ai_life;
-extern int ai_score_m;
-extern int ai_flash;
-//控制按键
-extern int gameOver; 
-extern int pause;
-extern int pattern_i;
-extern int pattern;	
-extern int prop;			
+extern int mys_j;						
 //函数			              
 void keyEvent(int key, int event);
 void timerEvent(int id);
@@ -82,7 +67,7 @@ void ai_reset();
 void ai_move();
 int gen_ins(int x,int y,int sign);
 void door_prop(int *x,int *y);
-void ai(int speed_i);
+void ai_i(int speed_i);
 void player1(int speed_i);
 void player2(int speed_i);
 void mys_prop(int x,int y,int *life,int *time,int *time_f,int *flash_j);
