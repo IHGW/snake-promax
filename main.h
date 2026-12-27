@@ -13,8 +13,9 @@ typedef struct snake
 {
 	int length;						/* 贪吃蛇身体的长度 */					
 	int snakeX[600],snakeY[600];	/* 贪吃蛇身体的最大长度/位置 */
-	int step[2];					/* 玩家1贪吃蛇每次移动的步长（速度） */
-	int score[2]; 					/* 得分 3次增加生命 */
+	int step[2];					/* 贪吃蛇每次移动的步长（速度）*/
+	int step_ture;					/* 可以移动的标志*/ 
+	int score[2]; 					/* [0]显示得分,[1]3次增加生命 */
 	int highscore;					/* 最高得分 */
 	int life;						/* 生命 */
 	int flash;						/* 扣血闪光 */
@@ -26,7 +27,7 @@ typedef enum status
 	st_over,           			/* 游戏结束 */
 	st_playing,					/* 游戏进行 */
 	st_pause,					/* 暂停 */
-	st_select,					/* 选择难度(666系统还不给我用select) */
+	st_select,					/* 选择难度 */
 	st_pattern,					/* 选择模式*/
 	st_prop,					/* 选择道具*/
 }status; 
@@ -65,12 +66,15 @@ void reset(int speed_dz);
 void reset_t(int speed_dz); 
 void ai_reset();
 void ai_move();
-int gen_ins(int x,int y,int sign);
-void door_prop(int *x,int *y);
 void ai_i(int speed_i);
 void player1(int speed_i);
 void player2(int speed_i);
+int gen_ins(int x,int y);
+void crash(int x1,int y1,int *x2,int *y2,int *life1,int *life2,int length2,int *flash1);
+void door_prop(int *x,int *y);
 void mys_prop(int x,int y,int *life,int *time,int *time_f,int *flash_j);
+void wall_prop(int x,int y,int *life,int *flash);
+void music(int t);
 // 音乐
 
 #endif

@@ -10,6 +10,9 @@ void keyEvent(int key,int event)
 	{
 		//模式 
 		case st_pattern:
+		prop_i[5]=0;
+		prop_i[6]=0;
+		prop_i[7]=0;
 		if(key=='5')
 		{
 			pattern_i=5;
@@ -24,21 +27,21 @@ void keyEvent(int key,int event)
 		{
 			pattern_i=7;
 			state=st_prop;
-		}
+		} 
 		break;
 		//道具
 		case st_prop:
 		if(key=='C')
 		{
-			prop_i[5]=5;
+			prop_i[5]=!prop_i[5];
 		}
 		if(key=='V')
 		{
-			prop_i[6]=6;
+			prop_i[6]=!prop_i[6];
 		}
 		if(key=='B')
 		{
-			prop_i[7]=7;
+			prop_i[7]=!prop_i[7];
 		}
 		if(key=='N')
 		{
@@ -70,7 +73,7 @@ void keyEvent(int key,int event)
 		case st_begin:
 		if(key=='R')
 		{
-			if(prop_i[7]==7)
+			if(prop_i[7])
     		{
     			ai.time[0]=0;				
 				ai.time[1]=0;
@@ -88,6 +91,8 @@ void keyEvent(int key,int event)
     		 	reset_t(select_i);  		
 			}		
  			reset(select_i);
+ 			foodX=(rand()%28+1)*MOVE;   //对齐网格 
+			foodY=(rand()%28+1)*MOVE;
  			state=st_playing;
 		}
 		break;
@@ -97,51 +102,59 @@ void keyEvent(int key,int event)
 		{
 			state=st_pause;
 		}
-		if(key=='W'&&p1.step[1]!=MOVE)/* 玩家1控制方向 */
+		if(p1.step_ture)
 		{
-			p1.step[0]=0;
-			p1.step[1]=-MOVE;
+			if(key=='W'&&p1.step[1]!=MOVE)/* 玩家1控制方向 */
+			{
+				p1.step[0]=0;
+				p1.step[1]=-MOVE;
+				p1.step_ture=0;
+			}
+			else if(key=='S'&&p1.step[1]!=-MOVE)
+			{
+				p1.step[0]=0;
+				p1.step[1]=MOVE;
+				p1.step_ture=0;
+			}
+			else if(key=='A'&&p1.step[0]!=MOVE)
+			{
+				p1.step[0]=-MOVE;
+				p1.step[1]=0;
+				p1.step_ture=0;
+			}
+			else if(key=='D'&&p1.step[0]!=-MOVE)
+			{
+				p1.step[0]=MOVE;
+				p1.step[1]=0;
+				p1.step_ture=0;
+			}	
 		}
-		else if(key=='S'&&p1.step[1]!=-MOVE)
-		{
-			p1.step[0]=0;
-			p1.step[1]=MOVE;
-		}
-		else if(key=='A'&&p1.step[0]!=MOVE)
-		{
-			p1.step[0]=-MOVE;
-			p1.step[1]=0;
-		}
-		else if(key=='D'&&p1.step[0]!=-MOVE)
-		{
-			p1.step[0]=MOVE;
-			p1.step[1]=0;
-		}	
-		if(pattern_i==6)/* 玩家2控制方向 */
+		
+		if(pattern_i==6&&p2.step_ture)/* 玩家2控制方向 */
 		{
 			if((key==38||key==104)&&p2.step[1]!=MOVE)
 			{
 				p2.step[0]=0;
 				p2.step[1]=-MOVE;
+				p2.step_ture=0; 
 			}
 			else if((key==40||key==98)&&p2.step[1]!=-MOVE)
 			{
 				p2.step[0]=0;
 				p2.step[1]=MOVE;
+				p2.step_ture=0; 
 			}
 			else if((key==37||key==100)&&p2.step[0]!=MOVE)
 			{
 				p2.step[0]=-MOVE;
 				p2.step[1]=0;
+				p2.step_ture=0; 
 			}
 			else if((key==39||key==102)&&p2.step[0]!=-MOVE)
 			{
 				p2.step[0]=MOVE;
 				p2.step[1]=0;
-			}
-			if(pattern_i==7)
-			{
-				ai_move();
+				p2.step_ture=0; 
 			}
 		}
 		break;
@@ -160,7 +173,7 @@ void keyEvent(int key,int event)
 		case st_over:
 		if(key=='R')
 		{
-			if(prop_i[7]==7)
+			if(prop_i[7])
     		{
     			ai.time[0]=0;				
 				ai.time[1]=0;

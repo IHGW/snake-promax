@@ -2,10 +2,10 @@
 #include <stdlib.h>
 #include "acllib.h"
 #include "main.h"
-/* ===== 定时器：每 16ms 一次，负责"动"和"画" ===== */
+/* ===== 定时器：每 10ms 一次，负责"动"和"画" ===== */
 void timerEvent(int id)
 {
-	/* ===== 受伤闪光 ===== */
+	/* 受伤闪光 */
 	if(p1.flash>0)
 	{
 		p1.flash--;
@@ -18,7 +18,7 @@ void timerEvent(int id)
 	{
 		ai.flash--;
 	}
-	
+	/*背景音乐*/
 	static int bgm=-1;
 	int tag;
 	if(vox==0)tag=0;
@@ -64,78 +64,94 @@ void timerEvent(int id)
 		{
 			speed--;
 			speed_x=speed_x-3;
-			if(wall<18&&prop_i[5]==5)
+			if(wall<18&&prop_i[5])
 			{
 				wall=wall+3;
 				wall_j=0;			
 			}
-			if(door<4&&prop_i[6]==6)
+			if(door<4&&prop_i[6])
 			{
 				door=door+1;
 				door_j=0;			
 			}
-			if(mys<9&&prop_i[7]==7)
+			if(mys<9&&prop_i[7])
 			{
 				mys++;
 				mys_j=0;			
 			}
 		}
 		/* 生成障碍物坐标 */
-		if(wall_j!=1&&prop_i[5]==5)
+		if(wall_j!=1&&prop_i[5])
 		{
 			for(tamp=0;tamp<wall;tamp++)
 			{
-				wallX[tamp]=(rand()%28+1)*MOVE;   //对齐网格 
-				wallY[tamp]=(rand()%28+1)*MOVE;
-				if(gen_ins(wallX[tamp],wallY[tamp],5)==0)
+				int x=(rand()%28+1)*MOVE;   
+				int y=(rand()%28+1)*MOVE;
+				while(!gen_ins(x,y))
 				{
-					tamp--;
+					x=(rand()%28+1)*MOVE;   
+					y=(rand()%28+1)*MOVE;
 				}
+				wallX[tamp]=x;
+				wallY[tamp]=y;
 			}
 			wall_j=1;
 		}
 		/* 生成神秘小道具坐标 */
-		if(mys_j!=1&&prop_i[7]==7)
+		if(mys_j!=1&&prop_i[7])
 		{
 			int k; 
     		for(tamp_j=0;tamp_j<10;tamp_j++)
    	 		for(k=0;k<4;k++)
-       			 mysX[tamp_j][k]=mysY[tamp_j][k]=0;
+       			mysX[tamp_j][k]=mysY[tamp_j][k]=0;
 			for(tamp=0;tamp<mys;tamp++)
 			{
 				mys_m=rand()%4;
-				mysX[tamp][mys_m]=(rand()%28+1)*MOVE;   //对齐网格 
-				mysY[tamp][mys_m]=(rand()%28+1)*MOVE;
-				if(gen_ins(mysX[tamp][mys_m],mysY[tamp][mys_m],7)==0)
+				int x=(rand()%28+1)*MOVE;  
+				int y=(rand()%28+1)*MOVE;
+				while(!gen_ins(x,y))
 				{
-					tamp--;
+					x=(rand()%28+1)*MOVE;   
+					y=(rand()%28+1)*MOVE;
 				}
+				mysX[tamp][mys_m]=x;
+				mysY[tamp][mys_m]=y;
 			}
 			mys_j=1;
 		}
 		/* 生成门的坐标 */
-		if(door_j!=1&&prop_i[6]==6)
+		if(door_j!=1&&prop_i[6])
 		{
 			for(tamp=0;tamp<door;tamp++)
 			{
-				doorX[tamp][0]=(rand()%28+1)*MOVE;   //对齐网格 
-				doorY[tamp][0]=(rand()%28+1)*MOVE;
-				doorX[tamp][1]=(rand()%28+1)*MOVE;   //对齐网格 
-				doorY[tamp][1]=(rand()%28+1)*MOVE;
-				if((gen_ins(doorX[tamp][0],doorY[tamp][0],6)||gen_ins(doorX[tamp][1],doorY[tamp][1],6))==0)
+				int x1=(rand()%28+1)*MOVE;   //对齐网格 
+				int y1=(rand()%28+1)*MOVE;
+				int x2=(rand()%28+1)*MOVE;   //对齐网格 
+				int y2=(rand()%28+1)*MOVE;
+				while((!gen_ins(x1,y1)||!gen_ins(x2,y2)))
 				{
-					tamp--;
+					x1=(rand()%28+1)*MOVE;   
+					x2=(rand()%28+1)*MOVE;
+					y1=(rand()%28+1)*MOVE;   
+					y2=(rand()%28+1)*MOVE;
 				}
+				doorX[tamp][0]=x1;
+				doorY[tamp][0]=y1;
+				doorX[tamp][1]=x2;
+				doorY[tamp][1]=y2;
 			}
 			door_j=1;
 		}
 		/* AI */
-		if(pattern_i==7&&state==st_playing)
+		if(pattern_i==7)
 		{
 			if(ai.time[0]>0)
 			{
 				ai.time[0]--;
+				if(speed>1)
 				ai_i(speed/2);
+				else
+				ai_i(1);
 			}
 			else if(ai.time[1]>0)
 			{
@@ -147,43 +163,47 @@ void timerEvent(int id)
 				ai_i(speed);
 			}
 		}
-   		/* --- 只有在游戏进行中，才更新位置 --- */
-   		if (state==st_playing)
-   		{
-   			//玩家2 
-   			if(pattern_i==6)
-   			{
-    			if(p2.time[0]>0)
-				{
-					p2.time[0]--;
-					player2(speed/2);
-				}
-				else if(p2.time[1]>0)
-				{
-					p2.time[1]--;
-					player2(speed*2);
-				}
+		/* --- 只有在游戏进行中，才更新位置 --- */
+		//玩家2 
+		if(pattern_i==6)
+		{
+			if(p2.time[0]>0)
+			{
+				p2.time[0]--;
+				if(speed>1)
+				player2(speed/2);
 				else
-				{
-					player2(speed);
-				}				
+				player2(1);
 			}
-			//玩家1 
-    		if(p1.time[0]>0)
+			else if(p2.time[1]>0)
 			{
-				p1.time[0]--;
-				player1(speed/2);
-			}
-			else if(p1.time[1]>0)
-			{
-				p1.time[1]--;
-				player1(speed*2);
+				p2.time[1]--;
+				player2(speed*2);
 			}
 			else
 			{
-				player1(speed);
-			}
+				player2(speed);
+			}				
 		}
+		//玩家1 
+		if(p1.time[0]>0)
+		{
+			p1.time[0]--;
+			if(speed>1)
+			player1(speed/2);
+			else
+			player1(1);
+		}
+		else if(p1.time[1]>0)
+		{
+			p1.time[1]--;
+			player1(speed*2);
+		}
+		else
+		{
+			player1(speed);
+		}
+		
     }
 
     /* --- 不管结没结束，都要画（不然结束画面出不来）--- */
@@ -195,13 +215,25 @@ void timerEvent(int id)
 	    /* 游戏说明书 */
 		setTextColor(RED);
         setTextSize(SIZE-20);
-        paintText(160,200, "INSTRUCTAIN:");
+        paintText(160,80, "INSTRUCTION:");
         setTextSize(SIZE-30);
-        paintText(110,240, "玩家1（红色）：WASD控制");
-        paintText(110,280, "玩家2（黑色）：右键盘8426控制");
-        paintText(110,360, "按ESC暂停游戏/重新选择难度");
-        paintText(110,360, "神秘小道具：加血/扣血/加速/减速");
-        paintText(110,320, "按L关闭音乐");
+        paintText(100,130, "玩家1（红色）：WASD控制");setBrushColor(RED);
+        rectangle(88-10,145-10,88+10,145+10);setBrushColor(RED);
+        paintText(100,170, "玩家2（黑色）:右键盘8426控制");setBrushColor(BLACK);
+        rectangle(88-10,185-10,88+10,185+10);setBrushColor(RED);
+        paintText(100,210, "AI（蓝色）:代码控制");setBrushColor(BLUE);
+        rectangle(88-10,225-10,88+10,225+10);setBrushColor(RED);
+        paintText(100,250, "神秘小道具:加血/扣血/加速/减速，");paintText(100,290,"不记录积分");setBrushColor(MAGENTA);
+        rectangle(88-10,265-10,88+10,265+10);setBrushColor(RED);
+        paintText(100,330, "小零食:三次加血,每次记录积分");setBrushColor(YELLOW);
+        rectangle(88-10,345-10,88+10,345+10);setBrushColor(RED);
+        paintText(100,370, "障碍物:碰到扣命");setBrushColor(RGB(128,128,128));
+        rectangle(88-10,385-10,88+10,385+10);setBrushColor(RED);
+        paintText(100,410, "门:传送从一边到另外一边");setBrushColor(GREEN);
+		ellipse(88-13,425-13,88+13,425+13);setBrushColor(RED);
+        paintText(100,450, "按ESC暂停游戏/重新选择难度");
+        paintText(100,490, "碰到边界直接出局");
+        paintText(100,530, "按L关闭音乐");
 	}
 	else
 	{
@@ -210,12 +242,13 @@ void timerEvent(int id)
 	    {
 	        setTextColor(RED);
 	        setTextSize(SIZE-20);
-	        paintText(170,170, "CHOICE MODEL");
+	        paintText(170,170, "CHOICE MODE");
 	        setTextSize(SIZE-30);
 	        paintText(190,220, "请选择模式：");
 	        paintText(200,260, "单人游戏(5)");
 	        paintText(200,290, "双人模式(6)");
 	        paintText(200,320, "AI对战(7)");
+	        paintText(200,350, "说明书(M)");
 	    }
 	    
 	    /* 游戏选择道具文字 */
@@ -229,8 +262,8 @@ void timerEvent(int id)
 	        paintText(200,250, "障碍物(C)");
 	        paintText(200,280, "传送门(V)");
 	        paintText(200,310, "神秘小道具(B)");
-	        paintText(200,340, "无(N)");
-	        if(prop_i[5]==5)
+	        paintText(200,340, "开始(N)");
+	        if(prop_i[5])
 	        {
 	        	paintText(180,250, "O");
 			}
@@ -239,7 +272,7 @@ void timerEvent(int id)
 				paintText(180,250, "X");
 			}
 			
-			if(prop_i[6]==6)
+			if(prop_i[6])
 	        {
 	        	paintText(180,280, "O");
 			}
@@ -248,7 +281,7 @@ void timerEvent(int id)
 				paintText(180,280, "X");
 			}
 			
-			if(prop_i[7]==7)
+			if(prop_i[7])
 	        {
 	        	paintText(180,310, "O");
 			}
@@ -289,7 +322,7 @@ void timerEvent(int id)
 	        paintText(170,180, "GAME PAUSE");
 	        setTextSize(SIZE-20);
 	        paintText(210,260, "按 ESC 继续");
-	        paintText(210,300, "选择难度？(4)");
+	        paintText(210,300, "重启(4)");
 	        paintText(210,340, "说明书(M)");
 	    }
 	
@@ -326,7 +359,7 @@ void timerEvent(int id)
 	        paintText(170,180, "GAME OVER");
 	        setTextSize(SIZE-20);
 	        paintText(180,260, "按 R 重新开始");
-	        paintText(180,300, "选择难度？(4)");
+	        paintText(180,300, "重启(4)");
 	    }
 	    
 	    /* 分数 / 生命 */
@@ -356,7 +389,7 @@ void timerEvent(int id)
 	    	setBrushColor(YELLOW);
 	    	rectangle(foodX-10,foodY-10,foodX+10,foodY+10);
 	    	/* 障碍物 */
-	    	if(prop_i[5]==5)
+	    	if(prop_i[5])
 	    	{
 	    		setBrushColor(RGB(128,128,128));
 				for(tamp=0;tamp<wall;tamp++)
@@ -365,7 +398,7 @@ void timerEvent(int id)
 				}
 			}
 			//门 
-			if(prop_i[6]==6)
+			if(prop_i[6])
 			{
 				setBrushColor(GREEN);
 				for(tamp=0;tamp<door;tamp++)
@@ -375,7 +408,7 @@ void timerEvent(int id)
 				}
 			}
 			/* 神秘道具 */
-	    	if(prop_i[7]==7)
+	    	if(prop_i[7])
 	    	{
 	    		setBrushColor(MAGENTA);
 				for(tamp=0;tamp<mys;tamp++)
@@ -427,6 +460,6 @@ void timerEvent(int id)
 		}
 
 	}
-    
+	
     endPaint();
 }

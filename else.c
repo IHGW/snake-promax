@@ -5,12 +5,29 @@
 
 void food_ceate()
 {
-	/* 生成食物 */
-	foodX=(rand()%28+1)*MOVE;   //对齐网格 
-	foodY=(rand()%28+1)*MOVE;
+	/* 生成食物预位置 */
+	int x=(rand()%28+1)*MOVE;   //对齐网格 
+	int y=(rand()%28+1)*MOVE;
+	while(!gen_ins(x,y))
+	{
+		x=(rand()%28+1)*MOVE;   
+		y=(rand()%28+1)*MOVE;
+	}
+	foodX=x;
+	foodY=y; 
 }
- 
-void reset(int speed_dz)				//重置玩家1一些乱七八糟的数值 
+/*吃食物的音效*/
+void music(int t)
+{
+	if(!vox)
+	{
+		if(t)
+		PlaySound("eat.wav",NULL,SND_FILENAME|SND_ASYNC);
+		else
+		PlaySound("hurt.wav",NULL,SND_FILENAME|SND_ASYNC);
+	}
+}
+void reset(int speed_dz)				//重置玩家1一些乱七八糟的数值+重启游戏设置 
 {
 	    p1.snakeX[0]=400;
         p1.snakeY[0]=300;
@@ -30,6 +47,8 @@ void reset(int speed_dz)				//重置玩家1一些乱七八糟的数值
         p1.score[0]=0;
         p1.score[1]=0;
         p1.life=1;
+        p1.time[0]=0;
+        p1.time[1]=0;
         speed_x=speed_dz;					
 		speed=10;
 		wall=rand()%3+3;
@@ -38,6 +57,7 @@ void reset(int speed_dz)				//重置玩家1一些乱七八糟的数值
     	wall_j=0;
     	door_j=0;
     	mys_j=0;
+    	p1.step_ture=1;
 }
 void reset_t(int speed_dz)				//重置玩家2一些乱七八糟的数值 
 {
@@ -58,13 +78,17 @@ void reset_t(int speed_dz)				//重置玩家2一些乱七八糟的数值
     p2.length=3;
     p2.score[0]=0;
     p2.score[1]=0;
-    p2.step[1]=0;
     p2.life=1;
+    p2.step_ture=1;
+    p2.time[0]=0;
+    p2.time[1]=0;
 }
 void ai_reset()
 {
 	ai.length=3;
 	ai.life=1;
+	ai.step[0]=MOVE;
+    ai.step[1]=0;
 	ai.snakeX[0]=60;
 	ai.snakeY[0]=60;
     ai.snakeX[1]=ai.snakeX[0]-20;
@@ -78,9 +102,11 @@ void ai_reset()
 	}
 	ai.score[0]=0;
 	ai.score[1]=0;
+	ai.time[0]=0;
+    ai.time[1]=0;
 }
 //通用检查 (只拿来检查一个道具) 
-int gen_ins(int x,int y,int sign)
+int gen_ins(int x,int y)
 {
 	for(tamp_j=0;tamp_j<p1.length;tamp_j++)              
 	{
@@ -109,7 +135,7 @@ int gen_ins(int x,int y,int sign)
 			}
 		}
 	}
-	if(prop_i[5]==5&&sign!=5)
+	if(prop_i[5])
 	{
 		for(tamp_j=0;tamp_j<wall;tamp_j++)
 		{
@@ -119,18 +145,18 @@ int gen_ins(int x,int y,int sign)
 			}
 		}
 	}
-	if(prop_i[6]==6&&sign!=6)
+	if(prop_i[6])
 	{
 		for(tamp_j=0;tamp_j<door;tamp_j++)
 		{
-			if((x==doorX[tamp_j][0]&&y==doorY[tamp_j][0])||(x==doorX[tamp_j][0]&&y==doorY[tamp_j][0]))
+			if((x==doorX[tamp_j][0]&&y==doorY[tamp_j][0])||(x==doorX[tamp_j][1]&&y==doorY[tamp_j][1]))
 			{
 				return 0;
 			}
 		}
 	}
 	int k=0;
-	if(prop_i[7]==7&&sign!=7)
+	if(prop_i[7])
 	{
 		for(tamp_j=0;tamp_j<mys;tamp_j++)
 		{
@@ -145,6 +171,24 @@ int gen_ins(int x,int y,int sign)
 		}
 	}
 	return 1;
+}
+//碰撞检测两个角色x1->x2
+void crash(int x1,int y1,int *x2,int *y2,int *life1,int *life2,int length2,int *flash1)
+{
+	for(tamp=0;tamp<length2;tamp++)
+   	{
+		if((abs(x1-x2[tamp])<20&&abs(y1-y2[tamp])<20))                                  
+   		{
+			(*life1)--;
+			music(0);
+			if(!*flash1)
+  			{
+   				*flash1=20;
+			}
+			(*life2)++;
+			break;
+		}
+   	}
 }
 void ai_move()
 {
@@ -174,7 +218,7 @@ void ai_move()
 			}
        	}
        	if(!k)continue;
-       	for(tamp_j=0;tamp_j<p1.length;tamp_j++)//撞击玩家 2
+       	for(tamp_j=0;tamp_j<p2.length;tamp_j++)//撞击玩家 2
        	{
        		if(abs(x-p2.snakeX[tamp_j])<15&&abs(y-p2.snakeY[tamp_j])<15)
        		{
@@ -183,14 +227,18 @@ void ai_move()
 			}
        	}
        	if(!k)continue;
-       	for(tamp_j=0;tamp_j<wall;tamp_j++)//撞击障碍物 
+       	if(prop_i[5])
        	{
-       		if(abs(x-wallX[tamp_j])<15&&abs(y-wallY[tamp_j])<15)
-       		{
-       			k=0;
-       			break;
-			}
-       	}       	
+	       	for(tamp_j=0;tamp_j<wall;tamp_j++)//撞击障碍物 
+	       	{
+	       		if(abs(x-wallX[tamp_j])<15&&abs(y-wallY[tamp_j])<15)
+	       		{
+	       			k=0;
+	       			break;
+				}
+	       	}
+		}
+       	
 		if(!k)continue;
 		int x_y=abs(x-foodX)+abs(y-foodY);
 		if(x_y<max)
@@ -219,10 +267,66 @@ void door_prop(int *x,int *y)//门、给头坐标
    		}
        	if (*x==doorX[tamp][1]&&*y==doorY[tamp][1])
        	{
-       			*x=doorX[tamp][0];
-       			*y=doorY[tamp][0];
-       			break;
+       		*x=doorX[tamp][0];
+       		*y=doorY[tamp][0];
+       		break;
        	}       			
+	}
+}
+//障碍物
+void wall_prop(int x,int y,int *life,int *flash)
+{
+	for(tamp=0;tamp<wall;tamp++)
+	{
+		if (x==wallX[tamp]&&y==wallY[tamp])
+		{
+			(*life)--;
+			music(0);
+			if(!*flash)
+			{
+				*flash=20;
+			}
+			break;
+		}
+	}   
+}
+//神秘道具 
+void mys_prop(int x,int y,int *life,int *time,int *time_f,int *flash_j)
+{
+	for(tamp=0;tamp<mys;tamp++)
+    {
+    	if (x==mysX[tamp][0]&&y==mysY[tamp][0])
+    	{
+    		(*life)++;
+    		mysX[tamp][0]=0;
+    		mysY[tamp][0]=0;
+    		music(1);
+   		}
+   		if (x==mysX[tamp][3]&&y==mysY[tamp][3])
+    	{
+    		(*life)--;
+    		mysX[tamp][3]=0;
+    		mysY[tamp][3]=0;
+       		if(!*flash_j)
+       		{
+       			*flash_j=20;
+			}
+			music(0);
+   		}
+       	if (x==mysX[tamp][1]&&y==mysY[tamp][1])
+       	{
+       		*time=200;
+       		mysX[tamp][1]=0;
+    		mysY[tamp][1]=0;
+    		music(1);
+       	}     
+		if(x==mysX[tamp][2]&&y==mysY[tamp][2])
+		{
+			*time_f=200;
+			mysX[tamp][2]=0;
+    		mysY[tamp][2]=0;
+    		music(1);
+		}  			
 	}
 }
 //AI
@@ -246,144 +350,55 @@ void ai_i(int speed_i)
        	if (ai.snakeX[0]==foodX&&ai.snakeY[0]==foodY)
        	{
 			food_ceate();
+			music(1);
        		ai.score[0]++;
        		ai.score[1]++;
        	    ai.length++;
        	    speed_x++;
        	}
        	/* 2. AI贪吃蛇碰到障碍物 → 扣命 */
-       	if(prop_i[5]==5)
+       	if(prop_i[5])
        	{
-       		for(tamp=0;tamp<wall;tamp++)
-       		{
-       			if(ai.snakeX[0]==wallX[tamp]&&ai.snakeY[0]==wallY[tamp])
-       			{
-					ai.life--;
-					if(!ai.flash)
-       				{
-       					ai.flash=20;
-					}
-					if(ai.life<1)
-       				{
-       					ai_reset();
-       					break;
-					}
-       			}
-			}       			
+       		wall_prop(ai.snakeX[0],ai.snakeY[0],&ai.life,&ai.flash);     			
 		}
 		/* 2. AI贪吃蛇碰到门 → 传送 */
-       	if(prop_i[6]==6)
+       	if(prop_i[6])
        	{
 		   door_prop(&ai.snakeX[0],&ai.snakeY[0]);   			
 		}
 		/* 2. AI贪吃蛇碰到神秘道具0/1/2 → 加血/加速/减速 */
-		if(prop_i[7]==7) 
+		if(prop_i[7]) 
 		{
 			mys_prop(ai.snakeX[0],ai.snakeY[0],&ai.life,&ai.time[0],&ai.time[1],&ai.flash);
 		}
-       	/* 2. AI贪吃蛇碰到玩家1 → 死亡 */
-       	for(tamp=0;tamp<p1.length;tamp++)
-       	{
-       		if(abs(ai.snakeX[0]-p1.snakeX[tamp])<20&&abs(ai.snakeY[0]-p1.snakeY[tamp])<20)
-       		{
-       			ai.life--;
-       			if(!ai.flash)
-       			{
-       				ai.flash=20;
-				}
-       			p1.life++;
-       			if(ai.life<1)
-       			{
-       				ai_reset();
-       				break;
-				}
-				break;
-			}
-       	}
-       	/* 2. AI贪吃蛇碰到玩家1 → 杀死玩家 */
-       	for(tamp=0;tamp<ai.length;tamp++)
-       	{
-       		if(abs(p1.snakeX[0]-ai.snakeX[tamp])<20&&abs(p1.snakeY[0]-ai.snakeY[tamp])<20)
-       		{
-				p1.life--;
-				if(!p1.flash)
-       			{
-       				p1.flash=20;
-				}
-				ai.life++;
-				if(p1.life<1)
-				{
-					state=st_over;
-					break;						
-				}
-				break;
-			}
-		}
+       	/* 2. AI贪吃蛇碰到玩家1 → 扣血/死亡 */
+       	crash(ai.snakeX[0],ai.snakeY[0],p1.snakeX,p1.snakeY,&ai.life,&p1.life,p1.length,&ai.flash);
+       	/* 2. 玩家1贪吃蛇碰到AI → 扣血/死亡 */
+       	crash(p1.snakeX[0],p1.snakeY[0],ai.snakeX,ai.snakeY,&p1.life,&ai.life,ai.length,&p1.flash);
        	/* 3. AI蛇碰到自己 → 重生 */
 		for(tamp=1;tamp<ai.length;tamp++)
 		{
 			if(ai.snakeX[0]==ai.snakeX[tamp]&&ai.snakeY[0]==ai.snakeY[tamp])
 			{
 				ai.life--;
+				music(0);
 				if(!ai.flash)
        			{
        				ai.flash=20;
 				}
-				if(ai.life<1)
-				{
-					ai_reset();
-       		  		break;						
-				}
 				break;
 			}
 		}
-			
 		/* 3. AI蛇碰到边界 → 重生 */
        	if (boundary(ai.snakeX[0],ai.snakeY[0]))
        	{
 			ai_reset();
+			music(0);
   	   	}
 	}
+	if(ai.life<1)ai_reset();
 }
-//神秘道具 
-void mys_prop(int x,int y,int *life,int *time,int *time_f,int *flash_j)
-{
-	for(tamp=0;tamp<mys;tamp++)
-    {
-    	if (x==mysX[tamp][0]&&y==mysY[tamp][0])
-    	{
-    		(*life)++;
-    		mysX[tamp][0]=0;
-    		mysY[tamp][0]=0;
-   		}
-   		if (x==mysX[tamp][3]&&y==mysY[tamp][3])
-    	{
-    		(*life)--;
-    		mysX[tamp][3]=0;
-    		mysY[tamp][3]=0;
-       		if(!*flash_j)
-       		{
-       			*flash_j=20;
-			}
-			if ((*life)<1)         
-  			{
-   		     	state=st_over;
-  			}
-   		}
-       	if (x==mysX[tamp][1]&&y==mysY[tamp][1])
-       	{
-       		*time=200;
-       		mysX[tamp][1]=0;
-    		mysY[tamp][1]=0;
-       	}     
-		if(x==mysX[tamp][2]&&y==mysY[tamp][2])
-		{
-			*time_f=200;
-			mysX[tamp][2]=0;
-    		mysY[tamp][2]=0;
-		}  			
-	}
-}
+//玩家2 
 void player2(int speed_i)
 {
 	if(tick%speed_i==0)
@@ -398,11 +413,14 @@ void player2(int speed_i)
        	/* 1. 玩家2蛇头的移动 */
        	p2.snakeX[0]+=p2.step[0];
        	p2.snakeY[0]+=p2.step[1];
+       	p2.step_ture=1;
        		
        	/* 2. 玩家2贪吃蛇碰到小零食 → 吃掉 + 加分 */
        	if (p2.snakeX[0]==foodX&&p2.snakeY[0]==foodY)
        	{
 			food_ceate();
+			music(1);
+			p2.score[0]++;
        		p2.score[1]++;
        	    p2.length++; 
        	    speed_x++; 
@@ -418,101 +436,42 @@ void player2(int speed_i)
 			}
    		}
        	/* 2. 玩家2贪吃蛇碰到障碍物 → 扣命 */
-       	if(prop_i[5]==5)
+       	if(prop_i[5])
        	{
-          	for(tamp=0;tamp<wall;tamp++)
-       		{
-       			if (p2.snakeX[0]==wallX[tamp]&&p2.snakeY[0]==wallY[tamp])
-       			{
-					p2.life--;
-					if(!p2.flash)
-       				{
-       					p2.flash=20;
-					}
-					if(p2.life<1)
-       				{
-	        		    state=st_over;
-        		    	break;
-					}
-					break;
-       			}
-			}   				
+          	wall_prop(p2.snakeX[0],p2.snakeY[0],&p2.life,&p2.flash);
 		}
 		/* 2. 玩家2贪吃蛇碰到门 → 传送 */
-       	if(prop_i[6]==6)
+       	if(prop_i[6])
        	{
 		   door_prop(&p2.snakeX[0],&p2.snakeY[0]);   			
 		}
-		/* 2. 玩家2贪吃蛇碰到神秘道具0/1/2 → 加血/加速/减速 */
-		if(prop_i[7]==7) 
+		/* 2. 玩家2贪吃蛇碰到神秘道具0/1/2 → 加血/扣血/加速/减速 */
+		if(prop_i[7]) 
 		{
 			mys_prop(p2.snakeX[0],p2.snakeY[0],&p2.life,&p2.time[0],&p2.time[1],&p2.flash);
 		}
-  		/* 3. 玩家2蛇碰到自己 → 结束 */
+  		/* 3. 玩家2蛇碰到自己 → 扣血/结束 */
 		for(tamp=1;tamp<p2.length;tamp++)
 		{
 			if(p2.snakeX[0]==p2.snakeX[tamp]&&p2.snakeY[0]==p2.snakeY[tamp])
 			{
 				p2.life--;
+				music(0);
 				if(!p2.flash)
        			{
        				p2.flash=20;
-				}
-				if(p2.life<1)
-				{
-	   			    state=st_over;
-					break;						
 				}
       		    break;
 			}
 		}
-			
-       	/* 3. 玩家2蛇碰到边界 → 扣命 / 结束 */
+       	/* 3. 玩家2蛇碰到边界 → 结束 */
        	if (boundary(p2.snakeX[0],p2.snakeY[0]))
        	{
       	    state=st_over;
-  	   	}  
-  	    		
-		/* 2. 玩家1贪吃蛇碰到玩家2 → 死亡/杀死玩家(1/2) */
-       	for(tamp=0;tamp<p2.length;tamp++)
-       	{
-			if((abs(p1.snakeX[0]-p2.snakeX[tamp])<20&&abs(p1.snakeY[0]-p2.snakeY[tamp])<20))                                  
-       		{
-				p1.life--;
-				if(!p1.flash)
-      			{
-       				p1.flash=20;
-				}
-				p2.life++;
-				if(p1.life<1)
-				{
-					state=st_over;
-					break;						
-				}
-				break;
-			}
-       	}
-		/* 2. 玩家2贪吃蛇碰到玩家1 → 死亡/杀死玩家(1/2) */
-       	for(tamp=0;tamp<p1.length;tamp++)
-       	{
-			if(abs(p2.snakeX[0]-p1.snakeX[tamp])<20&&abs(p2.snakeY[0]-p1.snakeY[tamp])<20)                                
-       		{
-				p2.life--;
-				if(!p2.flash)
-       			{
-       				p2.flash=20;
-				}
-				p2.life++;
-				if(p2.life<1)
-				{
-	    	        state=st_over;
-					break;					
-				}
-				break;
-			}
-       	}  
-			
+      	    music(0);
+  	   	}  	
 	}
+	if(p2.life<1)state=st_over;
 }
 void player1(int speed_i)
 {
@@ -524,15 +483,17 @@ void player1(int speed_i)
     		p1.snakeX[tamp]=p1.snakeX[tamp-1];
     		p1.snakeY[tamp]=p1.snakeY[tamp-1];	
 		}
-    		
+    	
        	/* 1. 玩家1蛇头的移动 */
        	p1.snakeX[0]+=p1.step[0];
        	p1.snakeY[0]+=p1.step[1];
+       	p1.step_ture=1;
        	
        	/* 2. 玩家1贪吃蛇碰到小零食 → 吃掉 + 加分 */
        	if (p1.snakeX[0]==foodX&&p1.snakeY[0]==foodY)
        	{
 			food_ceate();
+			music(1);
        		p1.score[0]++;
        		p1.score[1]++;
        	    p1.length++; 
@@ -549,32 +510,17 @@ void player1(int speed_i)
 			}
        	}
        	/* 2. 玩家1贪吃蛇碰到障碍物 → 扣命 */
-       	if(prop_i[5]==5)
+       	if(prop_i[5])
        	{
-          	for(tamp=0;tamp<wall;tamp++)
-       		{
-       			if (p1.snakeX[0]==wallX[tamp]&&p1.snakeY[0]==wallY[tamp])
-       			{
-					p1.life--;
-					if(!p1.flash)
-       				{
-       					p1.flash=20;
-					}
-					if(p1.life<1)
-       				{
-	      		 	    state=st_over;
-        			   	break;
-					}
-       			}
-			}   			
+       		wall_prop(p1.snakeX[0],p1.snakeY[0],&p1.life,&p1.flash); 			
 		}
 		/* 2. 玩家1贪吃蛇碰到门 → 传送 */
-       	if(prop_i[6]==6)
+       	if(prop_i[6])
        	{
 		   door_prop(&p1.snakeX[0],&p1.snakeY[0]);   			
 		}
-		/* 2. 玩家1贪吃蛇碰到神秘道具0/1/2 → 加血/加速/减速 */
-		if(prop_i[7]==7) 
+		/* 2. 玩家1贪吃蛇碰到神秘道具0/1/2/3 → 加血/扣血/加速/减速 */
+		if(prop_i[7]) 
 		{
 			mys_prop(p1.snakeX[0],p1.snakeY[0],&p1.life,&p1.time[0],&p1.time[1],&p1.flash);
 		}
@@ -584,23 +530,28 @@ void player1(int speed_i)
 			if(p1.snakeX[0]==p1.snakeX[tamp]&&p1.snakeY[0]==p1.snakeY[tamp])
 			{
 				p1.life--;
+				music(0);
 				if(!p1.flash)
        			{
        				p1.flash=20;
-				}
-				if(p1.life<1)
-				{
-        		    state=st_over;
-					break;						
 				}
 				break;
 			}
 		}
 			
-       	/* 3. 玩家1蛇碰到边界 → 扣命 / 结束 */
+       	/* 3. 玩家1蛇碰到边界 →  结束 */
        	if (boundary(p1.snakeX[0],p1.snakeY[0]))
        	{
       		state=st_over;
+      		music(0);
   	   	}
+  	   	if(pattern_i==6)
+  	   	{
+	  	   	/* 2. 玩家1贪吃蛇碰到玩家2 → 扣血/杀死玩家1 */
+	  	   	crash(p1.snakeX[0],p1.snakeY[0],p2.snakeX,p2.snakeY,&p1.life,&p2.life,p2.length,&p1.flash);
+			/* 2. 玩家2贪吃蛇碰到玩家1 →扣血/杀死玩家2 */
+			crash(p2.snakeX[0],p2.snakeY[0],p1.snakeX,p1.snakeY,&p2.life,&p1.life,p1.length,&p2.flash);
+		}
 	}
+	if(p1.life<1)state=st_over;
 }
